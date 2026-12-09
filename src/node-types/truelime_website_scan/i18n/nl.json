@@ -1,0 +1,15 @@
+{
+  "name": "Website-scan",
+  "description": "Opent een publieke webpagina in een browser en geeft de inhoud, een schermafbeelding en enkele controles terug.",
+  "fields": {
+    "url": {"label": "Webadres", "description": "Alleen publieke http- en https-adressen op poort 80 of 443. Een adres zonder schema krijgt https://."},
+    "screenshot": {"label": "Schermafbeelding meegeven", "description": "JPEG van het zichtbare deel van de pagina, base64-gecodeerd in de uitvoer."},
+    "hide_cookie_banner": {"label": "Bekende cookiemeldingen verbergen in de schermafbeelding", "description": "De melding wordt alleen onzichtbaar gemaakt. Er wordt niets aangeklikt en dus geen toestemming gegeven."},
+    "checks": {"label": "robots.txt en llms.txt controleren"},
+    "viewport_width": {"label": "Breedte van het venster (px)"},
+    "viewport_height": {"label": "Hoogte van het venster (px)"},
+    "max_text": {"label": "Maximaal aantal tekens paginatekst"},
+    "timeout": {"label": "Time-out voor het openen van de pagina (s)"},
+    "output_key": {"label": "Uitvoersleutel"}
+  }
+}

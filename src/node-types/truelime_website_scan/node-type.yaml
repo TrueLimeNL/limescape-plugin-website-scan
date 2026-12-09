@@ -1,0 +1,39 @@
+schema_version: 1
+code: truelime_website_scan
+name: Website scan
+description: Open a public web page in a headless browser and return its content, a screenshot and a few checks (robots.txt, llms.txt).
+category: web
+icon:
+  svg: icon.svg
+availability: general
+stage: beta
+runtime:
+  execution_mode: stream
+  trace: decorator
+  manages_output_keys: false
+  isolation: shared
+  timeout_seconds: 120
+# network: the node starts its own Chromium through Playwright (see README, "Until ctx.browser exists").
+capabilities: [http, network]
+dependencies:
+  - playwright==1.52.0
+io:
+  input_data: {}
+  output_data:
+    result: Page content, checks and screenshot, or a safe error
+form:
+  fields:
+    - {name: url, type: text, label: Web address, required: 1, max_length: 2000}
+    - {name: screenshot, type: checkbox, label: Include a screenshot, required: 0, default: true}
+    - {name: hide_cookie_banner, type: checkbox, label: Hide known cookie banners in the screenshot, required: 0, default: true}
+    - {name: checks, type: checkbox, label: Check robots.txt and llms.txt, required: 0, default: true}
+    - {name: viewport_width, type: integer, label: Viewport width (px), required: 0, default: 1280}
+    - {name: viewport_height, type: integer, label: Viewport height (px), required: 0, default: 800}
+    - {name: max_text, type: integer, label: Maximum characters of page text, required: 0, default: 12000}
+    - {name: timeout, type: integer, label: Timeout for opening the page (s), required: 0, default: 30}
+    - {name: output_key, type: text, label: Output key, required: 0, default: result}
+  layout:
+    - id: tab-settings
+      sections:
+        - id: section-main
+          fields: [url, screenshot, hide_cookie_banner, checks, viewport_width, viewport_height, max_text, timeout, output_key]

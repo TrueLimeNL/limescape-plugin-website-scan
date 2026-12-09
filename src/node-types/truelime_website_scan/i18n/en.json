@@ -1,0 +1,15 @@
+{
+  "name": "Website scan",
+  "description": "Opens a public web page in a browser and returns its content, a screenshot and a few checks.",
+  "fields": {
+    "url": {"label": "Web address", "description": "Only public http and https addresses on port 80 or 443. An address without a scheme gets https://."},
+    "screenshot": {"label": "Include a screenshot", "description": "JPEG of the visible part of the page, base64-encoded in the output."},
+    "hide_cookie_banner": {"label": "Hide known cookie banners in the screenshot", "description": "The banner is only made invisible. Nothing is clicked, so no consent is given."},
+    "checks": {"label": "Check robots.txt and llms.txt"},
+    "viewport_width": {"label": "Viewport width (px)"},
+    "viewport_height": {"label": "Viewport height (px)"},
+    "max_text": {"label": "Maximum characters of page text"},
+    "timeout": {"label": "Timeout for opening the page (s)"},
+    "output_key": {"label": "Output key"}
+  }
+}
