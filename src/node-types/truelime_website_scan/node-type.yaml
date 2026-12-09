@@ -13,7 +13,7 @@ runtime:
   manages_output_keys: false
   isolation: shared
   timeout_seconds: 120
-# network: the node starts its own Chromium through Playwright (see README, "Until ctx.browser exists").
+# network: the node starts the platform's Chromium through its own Playwright (see README).
 capabilities: [http, network]
 dependencies:
   - playwright==1.52.0

@@ -84,21 +84,30 @@ Een HTTP-status als 404 of 500 is geen fout: die staat in `status_code`, met `ok
 Wat de node niet dicht krijgt: een verzoek van een subdomein of extern domein dat pas na een
 redirect bij een intern adres uitkomt, en een extern domein dat tussen onze controle en het
 verzoek van Chromium een ander adres teruggeeft. In beide gevallen komt het antwoord niet in de
-uitvoer, maar het verzoek wordt wel gedaan. De platformcapability `ctx.browser` lost dit op.
+uitvoer, maar het verzoek wordt wel gedaan. Een browser die het platform zelf bewaakt (het
+voorstel voor `ctx.browser`) kan dit wel dichtzetten.
 
-## Tot ctx.browser er is
+## Playwright in de bundel
 
-Het platform heeft nog geen browsercapability. Deze node levert daarom zelf Playwright mee en
-declareert `network`. Dat is een proef en kan breken als het platform Playwright bijwerkt of
-nodes in een afgeschermde omgeving zonder Chromium gaat draaien.
+Een plugin kan op het huidige platform zelf Chromium starten. Chromium staat al op het
+platform, voor de crawler. De bundel neemt alleen de Python-package van Playwright mee:
 
-- `playwright==1.52.0` staat vast, omdat de Chromium op het platform bij die versie hoort.
-- `PLAYWRIGHT_BROWSERS_PATH=/ms-playwright` wordt gezet als die map bestaat en de variabele leeg is.
-- Chromium start met `--disable-dev-shm-usage` en sluit in een `finally`.
+- `playwright==1.52.0` staat vast in `dependencies`, omdat de Chromium op het platform bij
+  precies die versie hoort. Werkt het platform Playwright bij, dan moet de bundel mee.
+- `network` staat in `capabilities`.
+- `PLAYWRIGHT_BROWSERS_PATH=/ms-playwright` wordt gezet voordat Playwright start, als die map
+  bestaat en de variabele leeg is. Het platform geeft de variabele niet door aan een node.
+- De node gebruikt de async-API, start Chromium met `--disable-dev-shm-usage` en sluit de
+  browser in een `finally`.
+- Elke uitvoering start een eigen Chromium in de worker en opent één pagina.
 
-Al het browserwerk zit in `_browser.open_pagina`. Zodra `ctx.browser` bestaat, wordt die functie
-vervangen door `ctx.browser.render` en `ctx.browser.screenshot` en vervallen de dependency en de
-capability `network`.
+Deze route is door het platformteam afgeleid uit de platformcode en nog niet met een plugin op
+tst gedraaid. Deze node is dus ook nog niet op het platform zelf geprobeerd.
+
+Het platformteam heeft een voorstel voor een capability `ctx.browser`, waarbij het platform de
+browser start en de adressen bewaakt. Die bestaat nog niet. Al het browserwerk zit in
+`_browser.open_pagina`, zodat die functie later door `ctx.browser.render` en
+`ctx.browser.screenshot` te vervangen is. De dependency en de capability `network` vervallen dan.
 
 ## Testen
 

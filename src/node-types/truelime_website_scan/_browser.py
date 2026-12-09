@@ -1,7 +1,7 @@
 """The browser part, kept in one function so it can be replaced by ``ctx.browser`` later.
 
-Playwright in a bundle is a trial arrangement: the platform ships a Chromium that belongs to
-exactly ``playwright==1.52.0`` and does not pass ``PLAYWRIGHT_BROWSERS_PATH`` to a node.
+The platform ships a Chromium that belongs to exactly ``playwright==1.52.0`` and does not pass
+``PLAYWRIGHT_BROWSERS_PATH`` to a node, so the bundle pins that version and sets the variable.
 """
 
 import os
@@ -111,6 +111,7 @@ async def open_pagina(
         async with async_playwright() as speler:
             try:
                 browser = await speler.chromium.launch(
+                    headless=True,
                     args=["--disable-dev-shm-usage", f"--host-resolver-rules=MAP {host} {vast}"]
                 )
             except PlaywrightError:
