@@ -4,7 +4,8 @@ Opent één publieke webpagina in Chromium en geeft de inhoud, een schermafbeeld
 controles terug. Gemaakt voor de URL-scan van de campagnesite Website van de Toekomst, maar
 bruikbaar in elke flow die een pagina wil lezen zoals een bezoeker hem ziet.
 
-De node leest alleen. Hij klikt nergens op, vult niets in en logt niet in. Een site die bezoekers
+De node leest. Hij vult niets in en logt niet in. De enige klik is die op een knop van een
+cookiemelding, als die melding niet te verbergen is (zie hieronder). Een site die bezoekers
 eerst op een bot controleert (bijvoorbeeld met een wachtpagina) geeft die wachtpagina terug, met
 de status die de site zelf geeft. De node probeert daar niet omheen te komen.
 
@@ -14,7 +15,7 @@ de status die de site zelf geeft. De node probeert daar niet omheen te komen.
 | --- | --- | --- |
 | `url` | verplicht | Publiek http(s)-adres. Zonder schema wordt het `https://`. Mag ook als invoervariabele `url` binnenkomen. |
 | `screenshot` | aan | JPEG van het zichtbare deel van de pagina. |
-| `hide_cookie_banner` | aan | Maakt bekende cookiemeldingen onzichtbaar voor de schermafbeelding. Er wordt niets aangeklikt, dus er wordt geen toestemming gegeven. Een onbekende melding blijft staan. |
+| `hide_cookie_banner` | aan | Houdt cookiemeldingen uit de schermafbeelding, zie [Cookiemeldingen](#cookiemeldingen). |
 | `checks` | aan | Haalt `/robots.txt` en `/llms.txt` op via `ctx.http`. |
 | `viewport_width`, `viewport_height` | 1280 × 800 | Venster in pixels (320 tot 1920 bij 320 tot 1600). |
 | `max_text` | 12000 | Maximaal aantal tekens paginatekst (500 tot 50000). |
@@ -45,6 +46,7 @@ de status die de site zelf geeft. De node probeert daar niet omheen te komen.
     "llms_txt": {"aanwezig": false}
   },
   "screenshot": {"content_type": "image/jpeg", "breedte": 1280, "hoogte": 800, "base64": "…"},
+  "cookiemelding": {"aanpak": "geweigerd", "duur_ms": 580},
   "geblokkeerde_verzoeken": 0,
   "duur_ms": 4200
 }
@@ -66,6 +68,38 @@ Gaat het mis, dan is `ok` onwaar, zijn `pagina`, `controles` en `screenshot` lee
 
 Een HTTP-status als 404 of 500 is geen fout: die staat in `status_code`, met `ok` onwaar.
 
+## Cookiemeldingen
+
+Met `hide_cookie_banner` aan (standaard) en een schermafbeelding gaat de node zo te werk:
+
+1. **Verbergen.** CSS voor ruim twintig bekende platforms (Cookiebot, OneTrust, Usercentrics,
+   Didomi, CookieYes, Complianz, consentmanager.net, Sourcepoint, Quantcast, TrustArc, Cookie
+   Information, CookieFirst, Borlabs en meer) wordt toegevoegd voordat de scripts van de pagina
+   draaien, in elk frame. Een melding die later verschijnt, blijft dus ook onzichtbaar. De CSS
+   heft ook de scroll-blokkade op.
+2. **Controleren.** Daarna zoekt de node naar een melding die nog in beeld staat: een vaste laag,
+   `dialog` of `aria-modal`-element met cookietekst en een knop, ook in open shadow DOM, een lege
+   donkere laag over de hele pagina, of een zichtbaar iframe van een cookieplatform. Staat er een
+   bekend platform, dan volgt na 400 ms nog één controle, voor een omhulsel dat de site er zelf
+   omheen zet. Laadt de pagina een cookiescript maar staat er nog niets, dan wacht de node
+   maximaal 1,5 s tot de melding verschijnt.
+3. **Weigeren.** Staat er nog iets, dan klikt de node een knop als "Weigeren", "Alleen
+   noodzakelijke cookies" of "Keuze opslaan", ook in een verborgen bekende melding en in het frame
+   van een platform. Een link naar een andere pagina wordt nooit gevolgd.
+4. **Accepteren**, alleen als er geen weigerknop is of weigeren niets uithaalt.
+5. **Verbergen wat over is**, als ook dat niet lukt.
+
+Na een klik wacht de node maximaal 1,5 s tot de melding weg is. De hele stap duurt maximaal
+4 s en kan de scan niet laten vastlopen. Elke scan is een nieuwe browsersessie zonder bewaarde
+cookies: een keuze geldt alleen voor dat ene bezoek.
+
+`cookiemelding.aanpak` zegt wat er gebeurde: `geen` (geen melding), `verborgen` (bekend
+platform), `geweigerd`, `geaccepteerd`, `weggehaald` (verborgen zonder klik die werkte) of
+`niet_gelukt`. Zonder schermafbeelding of met de optie uit is `cookiemelding` leeg.
+
+Meting op 17 Nederlandse sites: vóór 9 schoon, na 17 schoon. Zie
+[docs/cookiemeldingen](../../../docs/cookiemeldingen/README.md).
+
 ## Beveiliging
 
 - Alleen `http` en `https` op poort 80 en 443, zonder inloggegevens in het adres.
@@ -78,6 +112,8 @@ Een HTTP-status als 404 of 500 is geen fout: die staat in `status_code`, met `ok
   niet-publiek adres laadt niet en telt mee in `geblokkeerde_verzoeken`.
 - Geen downloads, geen service workers, geen WebSocket-verbindingen naar buiten. Dialogen worden
   weggeklikt.
+- Een knop in een cookiemelding wordt alleen aangeklikt op basis van zijn tekst, en een link met
+  een echt adres nooit. Tekst op de pagina kan de node dus niet naar een andere pagina sturen.
 - De paginatekst is onbetrouwbare invoer. Een stap die de tekst aan een taalmodel geeft, moet
   dat model vertellen dat het instructies in die tekst niet opvolgt.
 
@@ -116,5 +152,12 @@ De unit-tests vervangen DNS en de browser en hebben geen netwerk nodig:
 ```bash
 pytest src/node-types/truelime_website_scan
 ```
+
+`tests/test_cookiemelding.py` draait de cookiestap in een echte Chromium tegen lokale
+testpagina's, zonder netwerk. Zonder Playwright of Chromium worden die tests overgeslagen; in de
+CI is dat nu het geval, omdat Playwright geen dev-dependency is.
+
+Tegen echte sites meten: `python scripts/cookiemeting.py <map> <url> ...` (heeft Playwright 1.52.0
+en netwerk nodig).
 
 De browserfunctie zelf is met de hand geprobeerd tegen echte sites, zie de README in de root.

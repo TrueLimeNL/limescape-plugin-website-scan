@@ -25,7 +25,7 @@ form:
   fields:
     - {name: url, type: text, label: Web address, required: 1, max_length: 2000}
     - {name: screenshot, type: checkbox, label: Include a screenshot, required: 0, default: true}
-    - {name: hide_cookie_banner, type: checkbox, label: Hide known cookie banners in the screenshot, required: 0, default: true}
+    - {name: hide_cookie_banner, type: checkbox, label: Keep cookie banners out of the screenshot, required: 0, default: true}
     - {name: checks, type: checkbox, label: Check robots.txt and llms.txt, required: 0, default: true}
     - {name: viewport_width, type: integer, label: Viewport width (px), required: 0, default: 1280}
     - {name: viewport_height, type: integer, label: Viewport height (px), required: 0, default: 800}

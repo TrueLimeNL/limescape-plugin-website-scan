@@ -49,6 +49,7 @@ def _fout(url: str, code: str, melding: str, start: float) -> dict:
         "pagina": None,
         "controles": None,
         "screenshot": None,
+        "cookiemelding": None,
         "duur_ms": int((time.monotonic() - start) * 1000),
     }
 
@@ -160,6 +161,7 @@ async def execute(ctx: NodeContext, inp: NodeInput):
         "pagina": resultaat["pagina"],
         "controles": await _controles(ctx, url, resultaat, _ja(_param(inp, "checks", True))),
         "screenshot": None,
+        "cookiemelding": resultaat.get("cookiemelding"),
         "geblokkeerde_verzoeken": resultaat["geblokkeerde_verzoeken"],
     }
     if beeld:

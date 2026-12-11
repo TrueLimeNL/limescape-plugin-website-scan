@@ -4,7 +4,7 @@
   "fields": {
     "url": {"label": "Webadres", "description": "Alleen publieke http- en https-adressen op poort 80 of 443. Een adres zonder schema krijgt https://."},
     "screenshot": {"label": "Schermafbeelding meegeven", "description": "JPEG van het zichtbare deel van de pagina, base64-gecodeerd in de uitvoer."},
-    "hide_cookie_banner": {"label": "Bekende cookiemeldingen verbergen in de schermafbeelding", "description": "De melding wordt alleen onzichtbaar gemaakt. Er wordt niets aangeklikt en dus geen toestemming gegeven."},
+    "hide_cookie_banner": {"label": "Cookiemeldingen uit de schermafbeelding houden", "description": "Bekende cookieplatforms worden verborgen. Een andere melding wordt waar mogelijk geweigerd (alleen noodzakelijke cookies), alleen geaccepteerd als het niet anders kan, en anders verborgen. Elke scan is een nieuwe browsersessie; er wordt niets bewaard."},
     "checks": {"label": "robots.txt en llms.txt controleren"},
     "viewport_width": {"label": "Breedte van het venster (px)"},
     "viewport_height": {"label": "Hoogte van het venster (px)"},

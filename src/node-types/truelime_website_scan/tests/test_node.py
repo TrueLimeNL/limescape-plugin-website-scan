@@ -30,6 +30,7 @@ def browser(monkeypatch):
             "status": 200, "eind_url": "https://www.example.org/", "volledig_geladen": True,
             "headers": {"strict-transport-security": "max-age=1"}, "pagina": dict(PAGINA),
             "screenshot": b"\xff\xd8jpeg" if opties["screenshot"] else None, "geblokkeerde_verzoeken": 0,
+            "cookiemelding": {"aanpak": "geweigerd", "duur_ms": 600} if opties["screenshot"] else None,
         }
 
     monkeypatch.setattr(node._adres, "adressen", adressen)
@@ -57,6 +58,8 @@ async def test_scan_returns_content_checks_and_screenshot(browser):
     assert site["url"] == "https://example.org/"
     assert site["pagina"]["titel"] == "Voorbeeld"
     assert base64.b64decode(site["screenshot"]["base64"]) == b"\xff\xd8jpeg"
+    assert site["cookiemelding"] == {"aanpak": "geweigerd", "duur_ms": 600}
+    assert browser[0]["verberg_cookiemelding"] is True
     assert site["controles"]["cms"] == "Umbraco 13.4.1"
     assert site["controles"]["cms_versie"] == "13.4.1"
     assert site["controles"]["robots_txt"] == {

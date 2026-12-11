@@ -4,7 +4,7 @@
   "fields": {
     "url": {"label": "Web address", "description": "Only public http and https addresses on port 80 or 443. An address without a scheme gets https://."},
     "screenshot": {"label": "Include a screenshot", "description": "JPEG of the visible part of the page, base64-encoded in the output."},
-    "hide_cookie_banner": {"label": "Hide known cookie banners in the screenshot", "description": "The banner is only made invisible. Nothing is clicked, so no consent is given."},
+    "hide_cookie_banner": {"label": "Keep cookie banners out of the screenshot", "description": "Known consent platforms are hidden. Any other banner is rejected where possible (only necessary cookies), accepted only when there is no other way, and otherwise hidden. Each scan is a fresh browser session; nothing is stored."},
     "checks": {"label": "Check robots.txt and llms.txt"},
     "viewport_width": {"label": "Viewport width (px)"},
     "viewport_height": {"label": "Viewport height (px)"},
