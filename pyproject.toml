@@ -1,5 +1,5 @@
 [project]
-name = "limescape-plugins-truelime"
+name = "limescape-plugin-website-scan"
 version = "0.0.0"
 description = "TrueLime node types for Limescape AI Platform"
 requires-python = ">=3.12,<3.13"

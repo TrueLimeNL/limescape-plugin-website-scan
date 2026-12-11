@@ -1,4 +1,4 @@
-# limescape-plugins-truelime
+# limescape-plugin-website-scan
 
 Eigen node types van TrueLime voor het Limescape AI Platform. De codes beginnen met `truelime_`.
 
