@@ -91,12 +91,14 @@ async def test_reject_wordings_from_real_sites_are_recognised(pagina, weiger, ac
     assert await page.evaluate("window.klik") == ["weigeren"]
 
 
-async def test_banner_without_reject_button_is_accepted(pagina):
+async def test_banner_without_reject_button_is_hidden_never_accepted(pagina):
+    # The scanner never gives consent on anyone's behalf: no reject button means hide, not accept.
     page = await pagina(html("""
       <div id="laag" style="position:fixed;top:0;left:0;right:0;height:200px;background:#fff">
         Deze website gebruikt cookies. <button onclick="weg('akkoord')">Akkoord</button></div>"""))
-    assert await browser_module.ruim_cookiemelding_op(page) == "geaccepteerd"
-    assert await page.evaluate("window.klik") == ["akkoord"]
+    assert await browser_module.ruim_cookiemelding_op(page) == "weggehaald"
+    assert await page.evaluate("window.klik") == []
+    assert await page.evaluate("getComputedStyle(document.getElementById('laag')).display") == "none"
 
 
 async def test_banner_in_shadow_dom_with_design_system_buttons(pagina):
@@ -138,7 +140,7 @@ async def test_banner_that_does_not_go_away_is_hidden_and_links_are_not_followed
     assert await browser_module.ruim_cookiemelding_op(page, budget=2.5) == "weggehaald"
     assert page.url == ADRES
     assert await page.evaluate("getComputedStyle(document.getElementById('vast')).display") == "none"
-    assert await page.evaluate("window.klik") == ["ok"]
+    assert await page.evaluate("window.klik") == []
 
 
 async def test_cleanup_stays_within_its_budget(pagina):

@@ -86,15 +86,17 @@ Met `hide_cookie_banner` aan (standaard) en een schermafbeelding gaat de node zo
 3. **Weigeren.** Staat er nog iets, dan klikt de node een knop als "Weigeren", "Alleen
    noodzakelijke cookies" of "Keuze opslaan", ook in een verborgen bekende melding en in het frame
    van een platform. Een link naar een andere pagina wordt nooit gevolgd.
-4. **Accepteren**, alleen als er geen weigerknop is of weigeren niets uithaalt.
-5. **Verbergen wat over is**, als ook dat niet lukt.
+4. **Verbergen wat over is**, zonder klik, als er geen weigerknop is of weigeren niets uithaalt.
+
+De node accepteert nooit: een scanner geeft geen toestemming namens iemand. Een knop als
+"Accepteren" helpt alleen om een melding te herkennen en wordt nooit aangeklikt.
 
 Na een klik wacht de node maximaal 1,5 s tot de melding weg is. De hele stap duurt maximaal
 4 s en kan de scan niet laten vastlopen. Elke scan is een nieuwe browsersessie zonder bewaarde
 cookies: een keuze geldt alleen voor dat ene bezoek.
 
 `cookiemelding.aanpak` zegt wat er gebeurde: `geen` (geen melding), `verborgen` (bekend
-platform), `geweigerd`, `geaccepteerd`, `weggehaald` (verborgen zonder klik die werkte) of
+platform), `geweigerd`, `weggehaald` (verborgen zonder klik) of
 `niet_gelukt`. Zonder schermafbeelding of met de optie uit is `cookiemelding` leeg.
 
 Meting op 17 Nederlandse sites: vóór 9 schoon, na 17 schoon. Zie

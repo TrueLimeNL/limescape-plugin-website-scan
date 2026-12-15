@@ -102,7 +102,8 @@ CSS_BIJ_START = """
 """
 
 # Finds a consent layer that is still visible (also in open shadow roots), and on request clicks the
-# reject or accept button in it, or hides it. It never types anything and never follows a link to
+# reject button in it, or hides it. Accept buttons are only used to recognise a layer: the scanner
+# never gives consent on anyone's behalf. It never types anything and never follows a link to
 # another page: only buttons and links without a real target are clicked.
 COOKIEMELDING_SJABLOON = r"""
 (actie) => {
@@ -119,6 +120,7 @@ COOKIEMELDING_SJABLOON = r"""
     /^(doorgaan|ga verder|verder) zonder (te )?accepteren$|^continue without accepting$/i,
     /^(keuze|selectie|voorkeuren|instellingen) opslaan$|^opslaan$|^save( my)? (choices|preferences|settings)$/i,
   ];
+  // Only to recognise a consent layer by its buttons; never clicked.
   const ACCEPTEER = [
     /^(alle(s)? )?(cookies )?accepte(er|ren)( alle(s)?)?( cookies)?$/i,
     /^(ja,? )?(ik ga )?akkoord( en (doorgaan|sluiten))?$|^(alle(s)? )?(cookies )?toestaan$/i,
@@ -225,10 +227,10 @@ COOKIEMELDING_SJABLOON = r"""
     return {lagen: buiten.length, achtergronden: achtergronden.length, frames: frames.length, bekend: verborgen.length,
       wachtend};
   }
-  if (actie === 'weiger' || actie === 'accepteer') {
+  if (actie === 'weiger') {
     // A hidden known layer still has its buttons; a click there also removes a site's own wrapper.
     const plekken = [...buiten, ...verborgen];
-    const knop = kies(actie === 'weiger' ? WEIGER : ACCEPTEER, plekken);
+    const knop = kies(WEIGER, plekken);
     if (!knop) return {geklikt: false};
     const binnen = knop.shadowRoot && knop.shadowRoot.querySelector('button, [role=button]');
     (binnen || knop).click();
@@ -265,9 +267,10 @@ async def _evalueer(doel, script: str, arg, *, timeout: float = 2.0):
 async def ruim_cookiemelding_op(page, *, budget: float = COOKIE_BUDGET) -> str:
     """Get a consent layer out of the screenshot and say how.
 
-    Order: hide known platforms (already done with CSS), then click a reject button, then an accept
-    button, and only then hide whatever is left. Returns ``geen``, ``verborgen``, ``geweigerd``,
-    ``geaccepteerd``, ``weggehaald`` or ``niet_gelukt``. Never raises and stays within ``budget`` seconds.
+    Order: hide known platforms (already done with CSS), then click a reject button, and if that is
+    not possible hide whatever is left without clicking. Never accepts: the scanner does not give
+    consent on anyone's behalf. Returns ``geen``, ``verborgen``, ``geweigerd``, ``weggehaald`` or
+    ``niet_gelukt``. Never raises and stays within ``budget`` seconds.
     """
     einde = asyncio.get_running_loop().time() + budget
 
@@ -293,7 +296,7 @@ async def ruim_cookiemelding_op(page, *, budget: float = COOKIE_BUDGET) -> str:
     if not staat_er(stand):
         return "verborgen" if stand["bekend"] else "geen"
 
-    for actie, uitkomst in (("weiger", "geweigerd"), ("accepteer", "geaccepteerd")):
+    for actie, uitkomst in (("weiger", "geweigerd"),):
         if over() <= 0.5:
             break
         geklikt = False
