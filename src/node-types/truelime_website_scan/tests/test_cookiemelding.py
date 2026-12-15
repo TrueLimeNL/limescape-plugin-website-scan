@@ -75,6 +75,22 @@ async def test_unknown_banner_is_rejected_not_accepted(pagina):
     assert await page.evaluate("window.klik") == ["weigeren"]
 
 
+@pytest.mark.parametrize(
+    ("weiger", "accepteer"),
+    [("Alle cookies afwijzen", "Alle cookies toestaan"), ("Nee, liever niet", "Akkoord")],
+)
+async def test_reject_wordings_from_real_sites_are_recognised(pagina, weiger, accepteer):
+    # hva.nl and umcutrecht.nl (December 2026): without these wordings the layer was not found at all.
+    page = await pagina(html(f"""
+      <div id="laag" style="position:fixed;top:20%;left:20%;width:600px;height:240px;background:#fff">
+        Deze website gebruikt cookies.
+        <button onclick="weg('details')">Details tonen en zelf aanpassen</button>
+        <button onclick="weg('weigeren')">{weiger}</button>
+        <button onclick="weg('accepteren')">{accepteer}</button></div>"""))
+    assert await browser_module.ruim_cookiemelding_op(page) == "geweigerd"
+    assert await page.evaluate("window.klik") == ["weigeren"]
+
+
 async def test_banner_without_reject_button_is_accepted(pagina):
     page = await pagina(html("""
       <div id="laag" style="position:fixed;top:0;left:0;right:0;height:200px;background:#fff">

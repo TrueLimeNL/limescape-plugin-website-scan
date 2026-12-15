@@ -86,6 +86,14 @@ async def test_input_data_overrides_the_parameter_and_options_are_clamped(browse
     assert browser[0]["screenshot"] is False
 
 
+async def test_scanner_token_is_cleaned_and_passed_to_the_browser(browser):
+    await run_node(NODE_DIR, context(), params={"url": "https://example.org", "scanner_id": " Scan/0.2\r\nX-Evil: 1 "})
+    assert browser[0]["kenmerk"] == "Scan/0.2X-Evil: 1"
+
+    await run_node(NODE_DIR, context(), params={"url": "https://example.org"})
+    assert browser[1]["kenmerk"] == ""
+
+
 async def test_without_checks_no_http_call_is_made(browser):
     ctx = context()
     result = await run_node(NODE_DIR, ctx, params={"url": "example.org", "checks": False, "screenshot": False})

@@ -110,7 +110,8 @@ COOKIEMELDING_SJABLOON = r"""
   const WEIGER = [
     /^(alles |alle cookies |cookies )?weiger(en)?( alles| alle cookies| cookies)?$/i,
     /^alleen (de )?(strikt )?(noodzakelijke|functionele|essenti.le|standaard|verplichte|technische)( cookies)?$/i,
-    /^(niet akkoord|nee,? bedankt|afwijzen|alles afwijzen|ik weiger)$/i,
+    /^(niet akkoord|nee,? bedankt|(nee,? )?liever niet|afwijzen|alles afwijzen|ik weiger)$/i,
+    /^(alle(s)? )?(cookies )?(afwijzen|weigeren)$/i,
     /^(reject|decline|deny|refuse)( all)?( cookies)?$/i,
     /^(only|use only|accept only) (necessary|essential|required|strictly necessary)( cookies)?$/i,
     /^(necessary|essential) (cookies )?only$/i,
@@ -120,7 +121,7 @@ COOKIEMELDING_SJABLOON = r"""
   ];
   const ACCEPTEER = [
     /^(alle(s)? )?(cookies )?accepte(er|ren)( alle(s)?)?( cookies)?$/i,
-    /^(ja,? )?(ik ga )?akkoord( en (doorgaan|sluiten))?$|^alles toestaan$|^(cookies )?toestaan$/i,
+    /^(ja,? )?(ik ga )?akkoord( en (doorgaan|sluiten))?$|^(alle(s)? )?(cookies )?toestaan$/i,
     /^(accept|allow|agree)( all)?( cookies)?$|^i (accept|agree)$|^ok(e|ay)?$|^got it$/i,
     /^(alle )?akzeptieren$|^alle (cookies )?zulassen$|^tout accepter$|^accepter$/i,
     /^doorgaan$|^verder$/i,
@@ -337,6 +338,7 @@ async def open_pagina(
     max_tekst: int,
     screenshot: bool,
     verberg_cookiemelding: bool = True,
+    kenmerk: str = "",
 ) -> dict:
     """Open ``url`` in a fresh Chromium and return status, content and an optional JPEG screenshot.
 
@@ -389,6 +391,11 @@ async def open_pagina(
                     await context.add_init_script(script=CSS_BIJ_START)
                 page = await context.new_page()
                 page.on("dialog", lambda dialog: dialog.dismiss())
+                if kenmerk:
+                    # Say honestly who is visiting: the browser's own user agent (headless included) plus
+                    # the scanner's token, so a site owner can recognise and allow the scan. Never a disguise.
+                    eigen = await page.evaluate("navigator.userAgent")
+                    await context.set_extra_http_headers({"User-Agent": f"{eigen} {kenmerk}"})
                 op_tijd = True
                 try:
                     antwoord = await page.goto(url, wait_until="load", timeout=timeout * 1000)
@@ -417,6 +424,10 @@ async def open_pagina(
                                 "aanpak": aanpak,
                                 "duur_ms": int((asyncio.get_running_loop().time() - begin) * 1000),
                             }
+                        # A click in a consent layer can move focus and scroll the page; the screenshot
+                        # is of the top of the homepage.
+                        await _evalueer(page, "() => window.scrollTo(0, 0)", None)
+                        await page.wait_for_timeout(150)
                         beeld = await page.screenshot(type="jpeg", quality=70, full_page=False, timeout=15000)
                     except PlaywrightError:
                         beeld = None

@@ -33,6 +33,17 @@ def _getal(inp: NodeInput, naam: str, standaard: int, laag: int, hoog: int) -> i
     return max(laag, min(hoog, waarde))
 
 
+def _kenmerk(waarde) -> str:
+    """An optional token appended to the browser's user agent, e.g. ``TrueLimeWebsiteScan/0.2 (+https://...)``.
+
+    Only printable ASCII without line breaks, at most 120 characters: it ends up in an HTTP header.
+    """
+    if not isinstance(waarde, str):
+        return ""
+    schoon = "".join(teken for teken in waarde if 32 <= ord(teken) < 127).strip()
+    return schoon[:120]
+
+
 def _ja(waarde) -> bool:
     if isinstance(waarde, bool):
         return waarde
@@ -143,6 +154,7 @@ async def execute(ctx: NodeContext, inp: NodeInput):
             max_tekst=_getal(inp, "max_text", 12000, 500, 50000),
             screenshot=_ja(_param(inp, "screenshot", True)),
             verberg_cookiemelding=_ja(_param(inp, "hide_cookie_banner", True)),
+            kenmerk=_kenmerk(_param(inp, "scanner_id", "")),
         )
     except _browser.BrowserFout as fout:
         ctx.trace.event("website_scan", {"status": fout.code})
