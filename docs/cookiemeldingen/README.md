@@ -63,3 +63,25 @@ De oude code wachtte altijd 200 ms na het verbergen. Nu:
 
 De hele scan duurde in deze meting 6 tot 13 s per site; de cookiestap is daarvan hooguit een
 achtste.
+
+## Herziening 17 december 2026: nooit accepteren
+
+Branch `wvdt-scan-verbeteringen`. De node accepteert niet meer: een scanner geeft geen toestemming
+namens iemand. Volgorde nu: bekende platforms verbergen, dan weigeren, en lukt dat niet, verbergen
+zonder klik (`weggehaald`). Nieuwe weigerknoppen: "Alle cookies afwijzen" (hva.nl) en "Nee, liever
+niet" (umcutrecht.nl); "Alle cookies toestaan" telt mee om een melding te herkennen. Voor de
+schermafbeelding scrolt de node naar boven.
+
+Meting op de 16 sites hierboven plus umcutrecht.nl, hva.nl, zilverenkruis.nl en rotterdam.nl:
+
+| Aanpak | Sites |
+|---|---|
+| geweigerd | action.com, kvk.nl, anwb.nl, omroepbrabant.nl, mediamarkt.nl, umcutrecht.nl, hva.nl, zilverenkruis.nl, rotterdam.nl |
+| verborgen (bekend platform) | zgt.nl, vodafone.nl, ikea.com, hema.nl, cookieyes.com, nrc.nl, praxis.nl |
+| weggehaald (zonder klik) | buienradar.nl |
+| geen melding | iknl.nl, nos.nl, marktplaats.nl |
+
+Alle beelden bekeken. Schoon, op twee na: bij action.com staat na het weigeren een landkeuze in
+beeld (geen cookiemelding), en bij buienradar.nl is na het verbergen van de keuzemuur van DPG het
+bovenste deel van het beeld wit. Vroeger werd die muur weggeklikt met accepteren; dat doen we bewust
+niet meer.
