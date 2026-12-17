@@ -47,6 +47,33 @@ LEES_PAGINA = """
 }
 """
 
+# Runs in the page, only reads. Returns the addresses of assets (scripts, styles, images), not of links,
+# and the names of a few platform markers. _bewijs.py reduces them to shapes; no values leave the node.
+LEES_BEWIJS = """
+() => {
+  const urls = [];
+  const voeg = (u) => { if (u && urls.length < 400) urls.push(u); };
+  document.querySelectorAll('script[src]').forEach((el) => voeg(el.src));
+  document.querySelectorAll(
+    'link[href][rel~=stylesheet], link[href][rel~=preload], link[href][rel~=modulepreload], link[href][rel~=icon]',
+  ).forEach((el) => voeg(el.href));
+  document.querySelectorAll('img[src], source[src], video[poster]')
+    .forEach((el) => voeg(el.currentSrc || el.src || el.poster));
+  document.querySelectorAll('img[srcset], source[srcset]').forEach((el) => {
+    const eerste = (el.getAttribute('srcset') || '').split(',')[0].trim().split(/\\s+/)[0];
+    if (eerste) { try { voeg(new URL(eerste, document.baseURI).href); } catch (e) { /* not a URL */ } }
+  });
+  const markers = [];
+  if (document.querySelector('script[data-drupal-selector="drupal-settings-json"]')) {
+    markers.push('drupal-settings-json');
+  }
+  if (typeof window.drupalSettings !== 'undefined') markers.push('drupalSettings');
+  if (document.querySelector('[class*="uskinned" i], [class*="uSkinned"]')) markers.push('uskinned');
+  if (document.querySelector('[contentful-entry-id]')) markers.push('contentful-entry-id');
+  return { urls, markers };
+}
+"""
+
 
 # Selectors of known consent platforms. Their layers, overlays and scroll locks are hidden with
 # CSS that is added before the page's own scripts run, so a layer that appears late is hidden too.
@@ -416,6 +443,14 @@ async def open_pagina(
                     pagina = await page.evaluate(LEES_PAGINA, max_tekst)
                 except PlaywrightError:
                     raise BrowserFout("navigation_failed", "De pagina kon niet worden gelezen.") from None
+                try:
+                    ruw_bewijs = await page.evaluate(LEES_BEWIJS)
+                except PlaywrightError:
+                    ruw_bewijs = {}
+                try:
+                    cookies = await context.cookies()
+                except PlaywrightError:
+                    cookies = []
                 beeld = None
                 cookiemelding = None
                 if screenshot:
@@ -442,6 +477,11 @@ async def open_pagina(
                     "volledig_geladen": op_tijd,
                     "headers": dict(antwoord.headers) if antwoord is not None else {},
                     "pagina": pagina,
+                    "bewijs": {
+                        "urls": ruw_bewijs.get("urls", []),
+                        "markers": ruw_bewijs.get("markers", []),
+                        "cookies": cookies,
+                    },
                     "screenshot": beeld,
                     "cookiemelding": cookiemelding,
                     "geblokkeerde_verzoeken": geblokkeerd,

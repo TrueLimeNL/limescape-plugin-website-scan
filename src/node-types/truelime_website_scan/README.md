@@ -46,11 +46,22 @@ de status die de site zelf geeft. De node probeert daar niet omheen te komen.
     "llms_txt": {"aanwezig": false}
   },
   "screenshot": {"content_type": "image/jpeg", "breedte": 1280, "hoogte": 800, "base64": "…"},
+  "cms_bewijs": {
+    "versie": 1, "generator": "Umbraco 13.4.1", "headers": {"server": "Microsoft-IIS/10.0"},
+    "cookies": ["UMB_SESSION"], "paden": ["/media/ab12cd34/?rmode"], "hosts": ["www.example.org"],
+    "markers": ["uskinned"], "robots": ["umbraco"]
+  },
   "cookiemelding": {"aanpak": "geweigerd", "duur_ms": 580},
   "geblokkeerde_verzoeken": 0,
   "duur_ms": 4200
 }
 ```
+
+`cms_bewijs` zijn sporen van het platform achter de pagina, alleen namen en vormen: cookienamen (nooit
+waarden), een vaste lijst headers (alleen softwarenamen krijgen een waarde), de vorm van de paden van scripts,
+stijlen en afbeeldingen (eerste drie mappen, zonder bestandsnaam en zonder querywaarden), hosts van die bestanden,
+enkele markeringen in de pagina en kenmerken van robots.txt. De node trekt zelf geen conclusie over het CMS: wie de
+uitvoer gebruikt, beoordeelt het bewijs met eigen regels. Het staat bewust buiten `pagina` en `controles`.
 
 De schermafbeelding is groot (tientallen tot honderden kB als base64). Geef daarom aan een
 prompt alleen `pagina` en `controles` door en niet de hele uitvoer.

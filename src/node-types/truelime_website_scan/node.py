@@ -12,7 +12,7 @@ from urllib.parse import urlsplit
 
 from limescape_plugin_sdk import NodeContext, NodeInput
 
-from . import _adres, _browser
+from . import _adres, _bewijs, _browser
 
 AI_CRAWLERS = ("GPTBot", "OAI-SearchBot", "ChatGPT-User", "ClaudeBot", "PerplexityBot", "Google-Extended", "CCBot")
 BEVEILIGINGSHEADERS = ("strict-transport-security", "content-security-policy", "x-content-type-options")
@@ -103,7 +103,7 @@ async def _tekstbestand(ctx: NodeContext, url: str) -> str | None:
     return antwoord.text[:MAX_ROBOTS]
 
 
-async def _controles(ctx: NodeContext, url: str, resultaat: dict, doe_bestanden: bool) -> dict:
+async def _controles(ctx: NodeContext, url: str, resultaat: dict, doe_bestanden: bool) -> tuple[dict, str | None]:
     delen = urlsplit(resultaat["eind_url"] or url)
     basis = f"{delen.scheme}://{delen.netloc}"
     headers = resultaat["headers"]
@@ -117,6 +117,7 @@ async def _controles(ctx: NodeContext, url: str, resultaat: dict, doe_bestanden:
         "robots_txt": None,
         "llms_txt": None,
     }
+    robots = None
     if doe_bestanden:
         robots = await _tekstbestand(ctx, basis + "/robots.txt")
         controles["robots_txt"] = {
@@ -125,7 +126,7 @@ async def _controles(ctx: NodeContext, url: str, resultaat: dict, doe_bestanden:
             "sitemap_genoemd": bool(robots) and "sitemap:" in robots.lower(),
         }
         controles["llms_txt"] = {"aanwezig": await _tekstbestand(ctx, basis + "/llms.txt") is not None}
-    return controles
+    return controles, robots
 
 
 async def execute(ctx: NodeContext, inp: NodeInput):
@@ -163,6 +164,8 @@ async def execute(ctx: NodeContext, inp: NodeInput):
 
     status = resultaat["status"]
     beeld = resultaat["screenshot"]
+    controles, robots = await _controles(ctx, url, resultaat, _ja(_param(inp, "checks", True)))
+    ruw = resultaat.get("bewijs") or {}
     uitvoer = {
         "ok": status is None or 200 <= status < 400,
         "url": url,
@@ -171,7 +174,17 @@ async def execute(ctx: NodeContext, inp: NodeInput):
         "fout": None,
         "volledig_geladen": resultaat["volledig_geladen"],
         "pagina": resultaat["pagina"],
-        "controles": await _controles(ctx, url, resultaat, _ja(_param(inp, "checks", True))),
+        "controles": controles,
+        # Traces of the platform (names and shapes, no values). Deliberately outside `pagina` and
+        # `controles`: those two go to the agent's prompt, this is for the consumer's own rules.
+        "cms_bewijs": _bewijs.maak(
+            generator=resultaat["pagina"].get("generator") or "",
+            response_headers=resultaat["headers"],
+            cookies=ruw.get("cookies"),
+            urls=ruw.get("urls"),
+            markers=ruw.get("markers"),
+            robots=robots,
+        ),
         "screenshot": None,
         "cookiemelding": resultaat.get("cookiemelding"),
         "geblokkeerde_verzoeken": resultaat["geblokkeerde_verzoeken"],

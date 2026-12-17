@@ -159,3 +159,34 @@ def test_robots_rules_per_crawler():
     dicht = node.geblokkeerde_crawlers(eigen_regel)
     assert "ClaudeBot" not in dicht and "GPTBot" not in dicht and "CCBot" in dicht
     assert node.geblokkeerde_crawlers("User-agent: *\nDisallow:\n") == []
+
+
+async def test_scan_returns_cms_evidence_outside_pagina_and_controles(browser, monkeypatch):
+    async def open_pagina(url, **opties):
+        return {
+            "status": 200, "eind_url": "https://www.example.org/", "volledig_geladen": True,
+            "headers": {"server": "Microsoft-IIS/10.0", "set-cookie": "UMB_SESSION=geheim"},
+            "pagina": dict(PAGINA), "screenshot": None, "geblokkeerde_verzoeken": 0, "cookiemelding": None,
+            "bewijs": {
+                "urls": ["https://www.example.org/media/ab12cd34/foto.jpg?rmode=crop"],
+                "markers": ["uskinned"],
+                "cookies": [{"name": "UMB_SESSION", "value": "geheim"}],
+            },
+        }
+
+    monkeypatch.setattr(node._browser, "open_pagina", open_pagina)
+    result = await run_node(NODE_DIR, context(), params={"url": "example.org", "screenshot": False}, output_key="site")
+    site = result[0]["site"]
+    assert site["cms_bewijs"]["cookies"] == ["UMB_SESSION"]
+    assert site["cms_bewijs"]["paden"] == ["/media/ab12cd34/?rmode"]
+    assert site["cms_bewijs"]["headers"] == {"server": "Microsoft-IIS/10.0"}
+    assert site["cms_bewijs"]["generator"] == "Umbraco 13.4.1"
+    assert site["cms_bewijs"]["robots"] == []
+    assert "geheim" not in str(site)
+    assert "cms_bewijs" not in site["pagina"] and "cms_bewijs" not in site["controles"]
+
+
+async def test_scan_without_evidence_from_browser_still_works(browser):
+    result = await run_node(NODE_DIR, context(), params={"url": "example.org"}, output_key="site")
+    bewijs = result[0]["site"]["cms_bewijs"]
+    assert bewijs["cookies"] == [] and bewijs["paden"] == [] and bewijs["headers"] == {}
