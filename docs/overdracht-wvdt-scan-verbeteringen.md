@@ -36,7 +36,7 @@ Nieuwe invoer `scanner_id`, standaard leeg. Gevuld komt de tekst (alleen afdrukb
 
 ### 3. CMS-bewijs (`_bewijs.py`, `_browser.py`, `node.py`)
 
-Waarom: de site wil kunnen tonen welk CMS een gescande website lijkt te draaien, en de migratiewijzer daarmee vooraf invullen. Tot nu toe kwam alleen de generator-metatag door, en die klopt zelden (in 8 bewaarde scans: 0 goed, 1 fout, namelijk een cachingplugin als CMS). De plugin trekt zelf geen conclusie; de site beoordeelt het bewijs met eigen regels.
+Waarom: de site wil kunnen tonen welk CMS een gescande website lijkt te draaien, en de migratiewijzer daarmee vooraf invullen. Tot nu toe kwam alleen de generator-metatag door, en die klopt zelden (onder meer een cachingplugin die als CMS werd getoond). De plugin trekt zelf geen conclusie; de site beoordeelt het bewijs met eigen regels.
 
 Nieuw uitvoerveld `cms_bewijs`, op het hoogste niveau van de uitvoer en bewust niet in `pagina` of `controles` (die twee gaan naar de prompt van de agent):
 
@@ -62,7 +62,7 @@ Alleen namen en vormen, nooit waarden, en alles begrensd:
 - **markers**: enkele kenmerken in de pagina (Drupal-instellingen, uSkinned-klassen, Contentful-attributen).
 - **robots**: kenmerken van robots.txt (bijvoorbeeld een regel voor `/umbraco`). Alleen gevuld als `checks` aan staat, want robots.txt wordt daar al opgehaald.
 
-Kosten: geen extra verzoeken, geen LLM; één extra `page.evaluate` en `context.cookies()`, naar schatting onder 100 ms (niet gemeten). Tests: `tests/test_bewijs.py` en twee tests in `tests/test_node.py`. Het bewijs wordt in de site gebruikt door `CmsDetector` (zie het verslag `docs/xbyk-migratie/cms-detectie.md` in de repo van de site).
+Kosten: geen extra verzoeken en geen LLM; één extra `page.evaluate` en `context.cookies()`. De extra tijd is niet apart gemeten. Tests: `tests/test_bewijs.py` en twee tests in `tests/test_node.py`. Het bewijs wordt in de site gebruikt door `CmsDetector` (zie het verslag `docs/xbyk-migratie/cms-detectie.md` in de repo van de site).
 
 ## Gedrag voor bestaande afnemers
 
@@ -79,10 +79,10 @@ Kosten: geen extra verzoeken, geen LLM; één extra `page.evaluate` en `context.
 
 ## Hoe het is getest
 
-- **Unit- en node-tests**: 56 geslaagd, 1 overgeslagen (`pytest`, Python 3.13 lokaal; de CI gebruikt 3.12). `ruff check src` schoon. `limescape-plugin validate` is bij de cookiewerkzaamheden geslaagd; na de CMS-wijziging niet opnieuw gedraaid, dus doe dat vóór de tag.
+- **Unit- en node-tests**: 56 geslaagd, 1 overgeslagen (`pytest`; de CI gebruikt Python 3.12). `ruff check src` schoon. `limescape-plugin validate` is niet opnieuw gedraaid na de laatste wijzigingen, dus doe dat vóór de tag.
 - **Cookiemeldingen, lokale meting** met Playwright 1.52.0 (die van de plugin) op Windows, venster 1280 × 800, met `scripts/cookiemeting.py`. Eerste meting op 17 sites: 9 schoon vóór, 17 schoon ná. Herhaald met de regel "nooit accepteren" op 20 sites (de 16 van de eerste meting plus umcutrecht, hva, zilverenkruis en rotterdam): 8 geweigerd, 8 verborgen (bekend platform), 1 verborgen zonder klik (buienradar), 3 zonder melding, nergens geaccepteerd. Alle beelden met het oog bekeken: 18 schoon, 2 met een schoonheidsfout (zie "Open keuzes"). De uitkomst en de voor- en nabeelden staan in `docs/cookiemeldingen`.
 - **Kenmerk in de user-agent**, lokaal op 12 sites: geen verschil. Werkende sites bleven werken, de vier die de scanner weigeren (deltion, amsterdam, ah, denhaag) bleven weigeren.
-- **CMS-bewijs, proef** op 40 sites (8 bewaarde scanresultaten, controle- en vergelijkingssites, 10 klantcases en 16 nieuwe doelgroepsites), twee gewone verzoeken per site (homepage en robots.txt). Het bewijs is daarna met dezelfde vormgeving als de plugin nagemaakt uit de opgenomen antwoorden en door de regelset van de site gehaald: 15 getoond (14 goed, 1 botst met een casebeschrijving), 0 fout, 25 terecht niets. De regels zijn met deze sites voor ogen geschreven; dat is geen onafhankelijke toets. Uitwerking in `docs/xbyk-migratie/cms-detectie.md` in de siterepo.
+- **CMS-bewijs, proef** op 40 sites (bewaarde scanresultaten, klantcases en nieuwe doelgroepsites), twee gewone verzoeken per site (homepage en robots.txt). Het bewijs is daarna met dezelfde vormgeving als de plugin nagemaakt uit de opgenomen antwoorden en door de regelset van de site gehaald: 15 getoond (14 goed, 1 botst met een casebeschrijving), 0 fout, 25 terecht niets. De regels zijn met deze sites voor ogen geschreven; dat is geen onafhankelijke toets. Uitwerking in `docs/xbyk-migratie/cms-detectie.md` in de siterepo.
 
 **Niet gedaan, eerlijk:**
 
@@ -97,10 +97,10 @@ Kosten: geen extra verzoeken, geen LLM; één extra `page.evaluate` en `context.
 Hooguit vijf scans, daarna `outputData.site` van de run bekijken:
 
 1. **umcutrecht.nl**, **hva.nl** en **zilverenkruis.nl**: geen cookiemelding meer in beeld, de kop van de homepage zichtbaar. `site.cookiemelding.aanpak` is `geweigerd`.
-2. **truelime.nl**: blijft een goed beeld. Daar is ook de CMS-regel te controleren: truelime.nl is Umbraco.
+2. **truelime.nl**: blijft een goed beeld.
 3. **Een site die de scanner weigert** (bijvoorbeeld deltion.nl): blijft een weigering. De site toont dan zijn eigen melding "laat geen automatische bezoekers toe".
 4. **Komt `site.cms_bewijs` door in `outputData.site` van de agent?** Zo niet, dan moet de agentversie worden aangepast zodat de uitvoer van de node als geheel in `site` blijft. Zonder dat toont de site gewoon minder vaak een CMS (alleen via de generator, zoals nu); er breekt niets.
-5. **Wat de site dan laat zien**: onder de trede "nu" een regel "Deze website lijkt op X te draaien" met twee links, alleen bij hoge zekerheid en voor Umbraco, Kentico, Drupal, Sitecore, Optimizely en AEM. Bij twijfel niets. Voor truelime.nl moet dat Umbraco zijn; staat er niets, kijk dan of `cms_bewijs` gevuld is (cookies, paden, robots).
+5. **Wat de site dan laat zien**: onder de trede "nu" een regel "Deze website lijkt op X te draaien" met twee links, alleen bij hoge zekerheid en voor Umbraco, Kentico, Drupal, Sitecore, Optimizely en AEM. Bij twijfel niets. Kies voor deze controle een site waarvan je zeker weet welk CMS er draait; staat er niets, kijk dan of `cms_bewijs` gevuld is (cookies, paden, robots).
 
 ## Open keuzes
 
@@ -111,9 +111,9 @@ Hooguit vijf scans, daarna `outputData.site` van de run bekijken:
 
 ## Uitbrengen, zoals de repo dat doet (nog niet uitgevoerd)
 
-Een release is een tag `vX.Y.Z` op `main`. De workflow `release` (`.github/workflows/release.yml`) draait eerst de CI (`validate`, bundel bouwen, `pytest`, `ruff`), bouwt dan de bundel en maakt een GitHub-release met de activatie-hash in de notities. Een Limescape-beheerder activeert die release op de omgeving; wie code bijdraagt activeert niet zelf. De enige bestaande tag is `v0.1.0`. Omdat de branch nieuw gedrag en nieuwe velden brengt, ligt `v0.2.0` voor de hand (de siterepo verwijst al naar "vanaf v0.2.0" voor het veld `cookiemelding`).
+Een release is een tag `vX.Y.Z` op `main`. De workflow `release` (`.github/workflows/release.yml`) draait eerst de CI (`validate`, bundel bouwen, `pytest`, `ruff`), bouwt dan de bundel en maakt een GitHub-release met de activatie-hash in de notities. Een Limescape-beheerder activeert die release op de omgeving; wie code bijdraagt activeert niet zelf. De enige bestaande tag is `v0.1.0` (`4e37d78`). Omdat de branch nieuw gedrag en nieuwe velden brengt, ligt `v0.2.0` voor de hand (de siterepo verwijst al naar "vanaf v0.2.0" voor het veld `cookiemelding`).
 
-1. Controleer lokaal: `uv sync`, `uv run limescape-plugin validate`, `uv run pytest`, `uv run ruff check .`
+1. Controleer lokaal: `uv sync`, `uv run limescape-plugin validate`, `uv run pytest`, `uv run ruff check src`
 2. Zet de branch via een pull request in `main` (de branch bevat ook `d927f2d` en alles daarvoor dat nog niet in `main` zit). Laat de CI slagen.
 3. Tag op `main`: `git tag v0.2.0` en `git push origin v0.2.0`. De tagpush start de release.
 4. Controleer de release op GitHub: de bundel en `SHA256SUMS`, en de activatie-hash in de notities.
