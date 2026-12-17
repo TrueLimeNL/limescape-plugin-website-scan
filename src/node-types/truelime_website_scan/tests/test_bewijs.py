@@ -80,3 +80,10 @@ def test_maak_has_stable_shape():
         "versie": 1, "generator": "Drupal 11", "headers": {}, "cookies": [], "paden": [], "hosts": [],
         "markers": ["uskinned"], "robots": [],
     }
+
+
+def test_one_busy_folder_does_not_crowd_out_other_shapes():
+    urls = [f"https://x.nl/media/id{i:05d}/a.jpg" for i in range(100)] + ["https://x.nl/umbraco/lib/x.js"]
+    paden, _ = bewijs.paden_en_hosts(urls)
+    assert "/umbraco/lib/" in paden
+    assert sum(p.startswith("/media/") for p in paden) == bewijs.MAX_PER_MAP

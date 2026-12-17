@@ -12,6 +12,8 @@ from urllib.parse import parse_qsl, urlsplit
 VERSIE = 1
 MAX_COOKIES = 40
 MAX_PADEN = 60
+# One busy folder (hundreds of /media/<id>/ images) must not push the other shapes out of the list.
+MAX_PER_MAP = 6
 MAX_HOSTS = 30
 MAX_NAAM = 80
 
@@ -94,7 +96,8 @@ def paden_en_hosts(urls) -> tuple[list[str], list[str]]:
         if kenmerk is None:
             continue
         host, pad = kenmerk
-        if pad not in paden and len(paden) < MAX_PADEN:
+        eerste = pad.split("/")[1] if "/" in pad[1:] or len(pad) > 1 else ""
+        if pad not in paden and len(paden) < MAX_PADEN and sum(p.split("/")[1] == eerste for p in paden) < MAX_PER_MAP:
             paden.append(pad)
         if host not in hosts and len(hosts) < MAX_HOSTS:
             hosts.append(host)
